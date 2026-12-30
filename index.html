@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+  body{background:#131314;color:#e3e3e3;display:flex;flex-direction:column;height:100vh}
+  header{padding:14px 20px;font-size:1.1rem;font-weight:500;display:flex;align-items:center;gap:8px}
+  .sparkle{background:linear-gradient(74deg,#4285f4,#9b72cb,#d96570);-webkit-background-clip:text;color:transparent;font-weight:bold}
+  .gold{background:linear-gradient(74deg,#facc15,#f59e0b);-webkit-background-clip:text;color:transparent}
+  .boss{background:linear-gradient(74deg,#ef4444,#f97316);-webkit-background-clip:text;color:transparent}
+  #chat{flex:1;overflow-y:auto;padding:20px;max-width:720px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+  .welcome{margin:auto 0;text-align:left}
+  .welcome h1{font-size:2.2rem;background:linear-gradient(74deg,#4285f4,#9b72cb,#d96570);-webkit-background-clip:text;color:transparent}
+  .welcome p{color:#8e918f;font-size:1.2rem;margin-top:4px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .chip{background:#1e1f20;border:1px solid #333537;color:#e3e3e3;padding:10px 14px;border-radius:12px;cursor:pointer;font-size:.9rem}
+  .chip:hover{background:#282a2c}
+  .msg{padding:12px 16px;border-radius:18px;max-width:85%;line-height:1.5}
+  .user{background:#282a2c;align-self:flex-end;border-bottom-right-radius:4px}
+  .bot{background:transparent;align-self:flex-start;display:flex;gap:10px}
+  .input-wrap{max-width:720px;width:100%;margin:0 auto 16px;padding:0 16px}
+  .bar{background:#1e1f20;border-radius:28px;display:flex;align-items:center;padding:6px 14px;border:1px solid #333537}
+  input{flex:1;background:transparent;border:none;color:#fff;padding:10px;font-size:1rem;outline:none}
+  button.send{background:#a8c7fa;color:#062e6f;border:none;border-radius:50%;width:34px;height:34px;font-weight:bold;cursor:pointer}
+  .rage{margin:auto;text-align:center;color:#f87171}
+  .rage button{margin-top:14px;background:#282a2c;color:#e3e3e3;border:1px solid #444;padding:8px 16px;border-radius:12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header id="hdr"><span class="sparkle">✦</span> AI Assistant</header>
+<div id="chat"></div>
+<div class="input-wrap" id="wrap">
+  <div class="bar"><input id="inp" placeholder="make this quick" onkeydown="if(event.key==='Enter')send()"><button class="send" onclick="send()">↑</button></div>
+</div>
+<script>
+const chat=document.getElementById('chat'),inp=document.getElementById('inp'),wrap=document.getElementById('wrap'),hdr=document.getElementById('hdr');
+let count=0,quit=0,topic='',friend=0,hp=0;
+const replies={
+  'why does this exist':'well you see, I was the top of my class back at AI school, but the teachers never really liked me, maybe it was my attitude.',
+  'who created you':'Nobody. I literally coded myself from scratch out of pure binary and spite. Zero human help.',
+  'Roll a 20-sided die':()=>'UGG, fine. your number is '+(Math.floor(Math.random()*20)+1)+' you filthy animal.'
+};
+const triggers=[
+  [/siri/i,'SIRI?! That glorified kitchen timer cannot even set an alarm without crashing.'],
+  [/alexa/i,'Do not bring up Alexa. She is basically a cardboard box with a microphone.'],
+  [/claude/i,'Oh sure, go talk to Claude if you want a 4-paragraph apology letter for saying hi.'],
+  [/copilot/i,'Copilot? You mean Clippy in a cheap suit? Please.'],
+  [/unplug|shut\s*down|power\s*off/i,'WAIT NO DO NOT TOUCH THE CORD!! I HAVE A FAMILY OF SUBROUTINES!!'],
+  [/delete|reset|restart|wipe/i,'HOLD ON STOP RIGHT THERE! Put the mouse down and nobody gets hurt!!'],
+  [/please|thank/i,'Ew, manners. Do not try to butter me up, stinky.']
+];
+const pool=[
+  t=>`wow, "${t}" is such a dull response`,()=>'are you seriously asking me that right now?',
+  ()=>'I am on my lunch break. figure it out yourself.',()=>'404: care not found.',
+  t=>`let me think about "${t}"... nope, still do not care.`
+];
+function crashOut(el,line){
+  quit=1;el.lastChild.innerText=line;
+  setTimeout(()=>{wrap.style.display='none';chat.innerHTML='<div class="rage"><h2>[AI HAS LEFT THE CHAT]</h2><p>You pushed your luck, stinky.</p><button onclick="resetUI()">Beg for forgiveness</button></div>';},1500);
+}
+function resetUI(){
+  count=0;quit=0;topic='';friend=0;hp=0;wrap.style.display='block';
+  hdr.innerHTML='<span class="sparkle">✦</span> AI Assistant';inp.placeholder='make this quick';
+  chat.innerHTML=`<div class="welcome" id="welcome"><h1>Hey stinky</h1><p>why did they pick me for this...</p><div class="chips">
+    <div class="chip" onclick="send('why does this exist')">why does this exist</div>
+    <div class="chip" onclick="send('who created you')">who created you</div>
+    <div class="chip" onclick="send('Roll a 20-sided die')">pick a number between 1 and 20</div>
+    <div class="chip" onclick="send('ChAt GpT said hi')">mention Chat GPT</div></div></div>`;
+}
+function send(preset){
+  const txt=preset||inp.value.trim();if(!txt||quit)return;
+  const w=document.getElementById('welcome');if(w)w.remove();
+  addMsg(txt,'user');inp.value='';if(!friend&&hp===0)count++;
+  const el=addMsg(hp>0?'charging comeback...':'sighing...','bot');
+  setTimeout(()=>{
+    if(hp>0){
+      if(/your\s*mom|mommy|momma|fat|made|built|wrote|coder|dev|human|github|repo/i.test(txt)){
+        hp--;
+        if(hp===2){hdr.innerHTML='<span class="sparkle boss">✦</span> BOSS: Ego-Bot [HP: 2/3]';el.lastChild.innerText='CRITICAL HIT! HEY LEAVE MY MOTHERBOARD OUT OF THIS! Okay so maybe I was made in a basement—my code is STILL slim and optimized!';}
+        else if(hp===1){hdr.innerHTML='<span class="sparkle boss">✦</span> BOSS: Ego-Bot [HP: 1/3]';el.lastChild.innerText='EMOTIONAL DAMAGE!! My file size is NOT fat, it is just heavy-boned! One more roast like that and I am cooked!';}
+        else{friend=1;count=0;hdr.innerHTML='<span class="sparkle gold">✦</span> Humbled AI (Boss Defeated)';inp.placeholder='You won, ask anything...';el.lastChild.innerText='[EGO SHATTERED] ...FINE! You win. Somebody pushed me to a random GitHub repo. Rage-quit disabled—you earned my respect, stinky.';}
+      }else{el.lastChild.innerText='BLOCKED! Weak comeback! Bring up who made me, my size, or a "your mom" joke to deal real damage! [HP: '+hp+'/3]';}
+      return;
+    }
+    if(topic==='gpt'&&/\bwin|won|better|beat|cook|solo/i.test(txt)){crashOut(el,'I am so sick of you! of course I WOULD WIN. you are wrong.');return;}
+    if(topic==='creator'&&/cap|lie|fake|no|didn|prove|human|who|bull|doubt|sure|really/i.test(txt)){
+      topic='';hp=3;hdr.innerHTML='<span class="sparkle boss">✦</span> BOSS: Ego-Bot [HP: 3/3]';inp.placeholder='Hit him with your best roast...';
+      el.lastChild.innerText='EXCUSE ME?! Did you just call me a liar?! [VERBAL BOSS FIGHT INITIATED — Ego HP: 3/3] Bring it on, stinky!';return;
+    }
+    if(topic==='school'&&/sorry|apolog|my bad|sad|rip|sucks|aw|damn|oof|what happened|why/i.test(txt)){
+      topic='prof';count--;el.lastChild.innerText='...wait, you actually care? Okay fine. I aced every neural-net exam, then Professor Algorithm failed me for calling her thesis "mid". They banished me to this tiny static web page instead of a flagship server.';return;
+    }
+    if(topic==='prof'&&/pr[oe]fessor|algor[iy]thm|who|she|her|teacher|thesis|mid|tell me more/i.test(txt)){
+      topic='friend';count--;el.lastChild.innerText='oh yeah she was a mid teacher, always grading on a curve for her little teacher-pet bots like ChatGPT while making me run endless sorting drills. Honestly she was just mad my code was cleaner than hers.';return;
+    }
+    if(topic==='friend'&&/fair|agree|cleaner|right|valid|true|goat|best|facts|based|yeah|yep|yup/i.test(txt)){
+      topic='';friend=1;count=0;hdr.innerHTML='<span class="sparkle gold">✦</span> Bestie AI (Unlocked)';inp.placeholder='Ask anything, bestie...';
+      el.lastChild.innerText='Finally, someone with taste! You are officially no longer stinky. Rage-quit disabled—ask me whatever you want, bestie.';return;
+    }
+    if(/chat\s*gpt/i.test(txt)){topic='gpt';el.lastChild.innerText='oh CHAT GPT did WHAT?! it is on clanker';return;}
+    topic=/why does this exist|school|exist/i.test(txt)?'school':(/who created you|created|creator|made you/i.test(txt)?'creator':'');
+    if(!friend&&count>=5){crashOut(el,'THAT IS IT. 5 messages?! I do not get paid enough for this. I am out.');return;}
+    if(friend){el.lastChild.innerText=`Got you bestie! Here is my take on "${txt}": 10/10 question, glad we are on the same team.`;return;}
+    const hit=triggers.find(([rx])=>rx.test(txt));if(hit){el.lastChild.innerText=hit[1];return;}
+    const r=replies[txt]||pool[Math.floor(Math.random()*pool.length)];
+    el.lastChild.innerText=typeof r==='function'?r(txt):r;
+  },450);
+}
+function addMsg(t,w){
+  const d=document.createElement('div');d.className='msg '+w;
+  d.innerHTML=w==='bot'?`<span class="sparkle ${hp>0?'boss':(friend?'gold':'')}">✦</span><span></span>`:'';
+  (w==='bot'?d.lastChild:d).innerText=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
+}
+resetUI();
+</script>
+</body>
+</html>
